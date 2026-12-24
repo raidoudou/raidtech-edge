@@ -1,0 +1,230 @@
+<!doctype html>
+<!-- Static mockup of the main view, flat (2560 x 720). Made-up content, own drawings, nothing works. See photoshop.md. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>EdgeBrush, main view (mockup)</title>
+<style>
+  :root {
+    --bg: #0b0d12; --text: #e8ecf4; --accent: #7c5cff;
+    --surface: color-mix(in srgb, var(--text) 6%, var(--bg));
+    --surface-2: color-mix(in srgb, var(--text) 11%, var(--bg));
+    --muted: color-mix(in srgb, var(--text) 55%, var(--bg));
+    --line: color-mix(in srgb, var(--text) 10%, transparent);
+    --sel: color-mix(in srgb, var(--accent) 28%, transparent);
+    --sel-line: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 2560px; height: 720px; overflow: hidden; background: var(--bg); color: var(--text);
+    font: 500 20px/1.2 "Segoe UI Variable Display", "Segoe UI", Inter, system-ui, sans-serif; user-select: none; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; }
+  svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .shell { display: grid; grid-template-columns: 108px 1fr; height: 100%; }
+
+  .dock { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px 0; background: var(--surface); box-shadow: inset -1px 0 var(--line); }
+  .dock button { width: 92px; height: 92px; border-radius: 18px; display: grid; place-items: center; color: var(--muted); }
+  .dock button svg { width: 46px; height: 46px; }
+  .dock .on { color: var(--text); background: var(--sel); box-shadow: var(--sel-line); }
+  .dock hr { width: 40%; border: 0; height: 1px; background: var(--line); }
+  .foot { margin-top: auto; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .foot i { display: block; width: 8px; height: 8px; margin: 8px auto 0; border-radius: 50%; background: #22c55e; }
+
+  .view { display: grid; grid-template-rows: 64px 1fr; gap: 16px; padding: 20px; min-width: 0; }
+  .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+  .bar > div { display: flex; align-items: center; gap: 12px; }
+  .bar > :last-child { justify-content: flex-end; }
+  .doc { display: flex; align-items: center; gap: 12px; height: 64px; }
+  .doc svg { width: 24px; height: 24px; color: var(--muted); }
+  .doc strong { font-size: 28px; font-weight: 600; }
+  .meta { color: var(--muted); font-size: 17px; font-variant-numeric: tabular-nums; margin-left: 8px; }
+  .seg { padding: 4px; border-radius: 999px; background: var(--surface-2); }
+  .seg button { height: 56px; padding: 0 40px; border-radius: 999px; color: var(--muted); }
+  .seg .on { color: var(--text); background: var(--sel); box-shadow: var(--sel-line); }
+  .btn { height: 64px; min-width: 64px; padding: 0 24px; border-radius: 12px; background: var(--surface-2); display: inline-flex; align-items: center; justify-content: center; gap: 12px; }
+  .btn svg { width: 26px; height: 26px; }
+  .btn.sq { padding: 0; width: 64px; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .zoom { min-width: 92px; text-align: center; font-variant-numeric: tabular-nums; }
+  .gap { width: 12px; }
+
+  .cols { display: grid; grid-template-columns: 240px 1fr 452px 596px 320px; gap: 16px; min-height: 0; }
+  .card { background: var(--surface); border-radius: 16px; padding: 16px; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+  h2 { font-size: 17px; font-weight: 500; color: var(--muted); }
+
+  .tools { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 8px; }
+  .tools button { border-radius: 12px; display: grid; place-content: center; justify-items: center; gap: 4px; font-size: 15px; color: var(--muted); }
+  .tools svg { width: 34px; height: 34px; }
+  .tools .on { color: var(--text); background: var(--sel); box-shadow: var(--sel-line); }
+
+  .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .presets button { height: 104px; border-radius: 12px; background: var(--surface-2); display: grid; place-content: center; justify-items: center; gap: 8px; font-size: 16px; }
+  .presets .on { background: var(--sel); box-shadow: var(--sel-line); }
+  .dab { width: 48px; height: 48px; display: grid; place-items: center; }
+  .dab i { width: var(--s); height: var(--s); border-radius: 50%; background: radial-gradient(circle, var(--text) var(--h), transparent 72%); }
+  .sliders { display: grid; gap: 10px; flex: 1; grid-auto-rows: 1fr; }
+  .srow { display: grid; grid-template-columns: 72px 1fr 72px; gap: 8px; }
+  .srow .btn { height: auto; min-width: 0; padding: 0; }
+  .slider { position: relative; border-radius: 24px; overflow: hidden; background: var(--surface-2); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; color: #fff; }
+  .slider::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--v); background: var(--accent); }
+  .slider::after { content: ""; position: absolute; left: calc(var(--v) - 14px); width: 8px; height: 36px; border-radius: 4px; background: #fff; }
+  .slider span, .slider b { position: relative; font-weight: 500; }
+  .slider b { font-variant-numeric: tabular-nums; }
+
+  .pick { display: grid; grid-template-columns: 1fr 64px; gap: 12px; height: 318px; }
+  .field { position: relative; border-radius: 12px; background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(24 100% 50%)); }
+  /* The hue bar of a color picker: these colors are its content. */
+  .hue { position: relative; border-radius: 12px; background: linear-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); } /* ui-craft-detect-ignore-rule: purple-cyan-gradient */
+  .knob { position: absolute; border: 4px solid #fff; box-shadow: 0 0 0 2px rgb(0 0 0 / .5); }
+  .field .knob { width: 44px; height: 44px; border-radius: 50%; left: 62%; top: 16%; translate: -50% -50%; background: #d98b53; }
+  .hue .knob { left: -4px; right: -4px; height: 24px; top: 5%; border-radius: 8px; }
+  .pair { display: flex; align-items: center; gap: 12px; }
+  .pair .c { height: 72px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); }
+  .pair .fg { flex: 1.6; background: #d98b53; }
+  .pair .bgc { flex: 1; background: #22384a; }
+  .pair .btn { height: 72px; width: 72px; }
+  .recent { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; flex: 1; }
+  .recent i { border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); }
+
+  .lhead { display: flex; align-items: center; gap: 8px; }
+  .lhead h2 { flex: 1; }
+  .layers { flex: 1; display: grid; grid-auto-rows: 1fr; }
+  .layer { display: grid; grid-template-columns: 64px 40px 1fr auto; align-items: center; }
+  .layer + .layer { box-shadow: inset 0 1px var(--line); }
+  .layer svg { width: 26px; height: 26px; color: var(--muted); justify-self: center; }
+  .layer .t { padding-left: 8px; }
+  .layer .p { color: var(--muted); font-size: 17px; font-variant-numeric: tabular-nums; padding-right: 16px; }
+  .layer.on, .layer.on + .layer { box-shadow: none; }
+  .layer.on { border-radius: 12px; background: var(--sel); box-shadow: var(--sel-line); }
+  .layer.on .p, .layer.on svg { color: var(--text); }
+  .layer.off .t { color: var(--muted); }
+  .in .t { padding-left: 32px; }
+  .prop { display: grid; grid-template-columns: 196px 1fr; gap: 8px; height: 72px; }
+  .prop .btn { height: auto; justify-content: space-between; padding: 0 20px; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .two .btn { height: 96px; flex-direction: column; gap: 4px; padding: 0; }
+  .two svg { width: 32px; height: 32px; }
+  .hist { display: grid; }
+  .hist button { height: 52px; text-align: left; padding: 0 12px; color: var(--muted); border-radius: 12px; }
+  .hist .on { color: var(--text); background: var(--surface-2); }
+  .hist .undone { opacity: .55; }
+  .acts { display: grid; gap: 8px; flex: 1; grid-auto-rows: 1fr; }
+  .acts .btn { height: auto; justify-content: flex-start; padding: 0 20px; }
+  .acts svg { width: 22px; height: 22px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="dock">
+    <button aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5M5 9.5V20h14V9.5M10 20v-5h4v5"/></svg></button>
+    <button aria-label="Edges"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></button>
+    <button aria-label="Apps"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 9.5h17"/></svg></button>
+    <hr />
+    <button class="on" aria-label="EdgeBrush"><svg viewBox="0 0 24 24" stroke="none" fill="currentColor"><path opacity=".35" d="M6 5h9a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z"/><path fill-rule="evenodd" d="M6 3h9a3 3 0 0 1 3 3v2.2l-7.6 6.4c-1.900-.2-3.400 1-3.700 2.900-.1.600-.5 1.100-1 1.500H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z"/><path d="M21.600 6.600c.7.700.6 1.700-.1 2.400l-7.800 7.300-1.900-1.900 7.400-7.800c.7-.7 1.700-.7 2.400 0ZM10.900 15.400l1.900 1.900c.1 2.300-2.200 3.500-5 2.900 1.200-.8.9-1.900 1.200-3.100.2-.9 1-1.600 1.900-1.700Z"/></svg></button>
+    <div class="foot">14:32<i></i></div>
+  </nav>
+
+  <main class="view">
+    <header class="bar">
+      <div>
+        <button class="doc"><strong>Harbor at dusk</strong><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+        <span class="meta">4,200 × 2,800 px, RGB, 16 bits, unsaved changes</span>
+      </div>
+      <div class="seg"><button class="on">Paint</button><button>Retouch</button></div>
+      <div>
+        <button class="btn sq" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <span class="zoom">66.7%</span>
+        <button class="btn sq" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+        <button class="btn">Fit</button><button class="btn">100%</button>
+        <span class="gap"></span>
+        <button class="btn">Export PNG</button><button class="btn primary">Save</button>
+      </div>
+    </header>
+
+    <div class="cols">
+      <section class="card tools" aria-label="Tools">
+        <button><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>Move</button>
+        <button><svg viewBox="0 0 24 24"><ellipse cx="12" cy="10" rx="8.500" ry="6"/><path d="M7 15c-2 1-2 4 0 5"/></svg>Lasso</button>
+        <button><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3.400"/></svg>Marquee</button>
+        <button><svg viewBox="0 0 24 24"><path d="M7 2v15h15M2 7h15v15"/></svg>Crop</button>
+        <button class="on"><svg viewBox="0 0 24 24"><path d="M20 4 10.500 13.500M9 13c-2.500 0-4 1.500-4 4 0 1.500-1 2.500-2 3 4 1 8.500 0 8.500-4.500"/></svg>Brush</button>
+        <button><svg viewBox="0 0 24 24"><path d="m13 4 7 7-8 8H8l-4-4ZM8.500 8.500l7 7"/></svg>Eraser</button>
+        <button><svg viewBox="0 0 24 24"><path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11Z"/></svg>Blur</button>
+        <button><svg viewBox="0 0 24 24"><rect x="3" y="8.500" width="18" height="7" rx="3.500" transform="rotate(-45 12 12)"/><path d="M10.500 12h3M12 10.500v3"/></svg>Healing</button>
+        <button><svg viewBox="0 0 24 24"><path d="M9 14c1-3-1-4-1-6.500a4 4 0 0 1 8 0C16 10 14 11 15 14M5 14h14v3H5ZM5 20.500h14"/></svg>Clone</button>
+        <button><svg viewBox="0 0 24 24"><path d="m13 7 4 4M4 20l1-4 8.500-8.500 3 3L8 19ZM14.500 6.500l2-2a2.100 2.100 0 0 1 3 3l-2 2"/></svg>Pick color</button>
+        <button><svg viewBox="0 0 24 24"><rect x="3.500" y="6" width="17" height="12" rx="2"/><path d="M8 6v12M12 6v12M16 6v12" stroke-dasharray="1 3"/></svg>Gradient</button>
+        <button><svg viewBox="0 0 24 24"><path d="M5 7V4.500h14V7M12 4.500v15M9 19.500h6"/></svg>Text</button>
+      </section>
+
+      <section class="card" aria-label="Brush">
+        <div class="presets">
+          <button><span class="dab"><i style="--s:40px;--h:68%"></i></span>Hard ink</button>
+          <button class="on"><span class="dab"><i style="--s:48px;--h:34%"></i></span>Soft wash</button>
+          <button><span class="dab"><i style="--s:14px;--h:66%"></i></span>Fine line</button>
+          <button><span class="dab"><i style="--s:46px;--h:8%"></i></span>Mist</button>
+          <button><span class="dab"><i style="--s:28px;--h:60%"></i></span>Sketch 02</button>
+          <button><span class="dab"><i style="--s:44px;--h:50%"></i></span>Dry gouache</button>
+          <button><span class="dab"><i style="--s:34px;--h:20%"></i></span>Glaze</button>
+          <button><span class="dab"><i style="--s:8px;--h:70%"></i></span>Detail</button>
+        </div>
+        <div class="sliders">
+          <div class="srow"><button class="btn" aria-label="Smaller"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><div class="slider" style="--v:58%"><span>Size</span><b>148 px</b></div><button class="btn" aria-label="Larger"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div>
+          <div class="srow"><button class="btn" aria-label="Softer"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><div class="slider" style="--v:35%"><span>Hardness</span><b>35%</b></div><button class="btn" aria-label="Harder"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div>
+          <div class="srow"><button class="btn" aria-label="Less opacity"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><div class="slider" style="--v:80%"><span>Opacity</span><b>80%</b></div><button class="btn" aria-label="More opacity"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div>
+          <div class="srow"><button class="btn" aria-label="Less flow"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><div class="slider" style="--v:45%"><span>Flow</span><b>45%</b></div><button class="btn" aria-label="More flow"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Color">
+        <div class="pick"><div class="field"><i class="knob"></i></div><div class="hue"><i class="knob"></i></div></div>
+        <div class="pair">
+          <button class="c fg" aria-label="Foreground color"></button>
+          <button class="btn sq" aria-label="Swap colors"><svg viewBox="0 0 24 24"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg></button>
+          <button class="c bgc" aria-label="Background color"></button>
+        </div>
+        <div class="recent" aria-label="Recent colors">
+          <i style="background:#f2c38b"></i><i style="background:#d98b53"></i><i style="background:#a4502f"></i><i style="background:#5b2b2a"></i><i style="background:#22384a"></i><i style="background:#101c28"></i>
+          <i style="background:#7fa3a8"></i><i style="background:#c9d3cc"></i><i style="background:#e9e1cf"></i><i style="background:#8a7f9c"></i><i style="background:#4b4668"></i><i style="background:#c46a6a"></i>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Layers">
+        <div class="lhead"><h2>Layers</h2>
+          <button class="btn sq" aria-label="New layer"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+          <button class="btn sq" aria-label="Duplicate"><svg viewBox="0 0 24 24"><rect x="8.500" y="8.500" width="12" height="12" rx="2.500"/><path d="M15.500 5.500v-.500a1.500 1.500 0 0 0-1.500-1.500H5A1.500 1.500 0 0 0 3.500 5v9A1.500 1.500 0 0 0 5 15.500h.500"/></svg></button>
+          <button class="btn sq" aria-label="Add a mask"><svg viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="14" rx="2.500"/><circle cx="12" cy="12" r="3.500"/></svg></button>
+          <button class="btn sq" aria-label="Delete"><svg viewBox="0 0 24 24"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13"/></svg></button>
+        </div>
+        <div class="layers">
+          <div class="layer"><svg viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17a8.500 8.500 0 0 0 0-17Z" fill="currentColor"/></svg><span class="t">Warm light</span><span class="p">60%</span></div>
+          <div class="layer"><svg viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg viewBox="0 0 24 24"><path d="M3.500 18V6.500A1.500 1.500 0 0 1 5 5h4.500l2 2.500H19A1.500 1.500 0 0 1 20.500 9v9a1.500 1.500 0 0 1-1.500 1.500H5A1.500 1.500 0 0 1 3.500 18Z"/></svg><span class="t">Boats</span><span class="p">100%</span></div>
+          <div class="layer in on"><svg viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m4.500 16 4.500-4.500 4 4 2.500-2.500 4 4"/></svg><span class="t">Reflections</span><span class="p">72%</span></div>
+          <div class="layer in off"><svg viewBox="0 0 24 24"><path d="M3 9.500c2.500 3.500 5.500 5 9 5s6.500-1.500 9-5M12 14.500V18M6.500 13 4.500 16M17.500 13l2 3"/></svg><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m4.500 16 4.500-4.500 4 4 2.500-2.500 4 4"/></svg><span class="t">Rigging sketch</span><span class="p">100%</span></div>
+          <div class="layer"><svg viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m4.500 16 4.500-4.500 4 4 2.500-2.500 4 4"/></svg><span class="t">Sky</span><span class="p">100%</span></div>
+        </div>
+        <div class="prop">
+          <button class="btn">Soft light<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="slider" style="--v:72%"><span>Layer opacity</span><b>72%</b></div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="History and actions">
+        <div class="two">
+          <button class="btn"><svg viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-3"/></svg>Undo</button>
+          <button class="btn"><svg viewBox="0 0 24 24"><path d="m16 5 4 4-4 4M20 9H10a5.500 5.500 0 0 0 0 11h3"/></svg>Redo</button>
+        </div>
+        <div class="hist"><button>Layer opacity</button><button class="on">Brush</button><button class="undone">Eraser</button></div>
+        <h2>Actions</h2>
+        <div class="acts">
+          <button class="btn"><svg viewBox="0 0 24 24"><path d="M7 4.500v15l12-7.500Z"/></svg>Flip to check</button>
+          <button class="btn"><svg viewBox="0 0 24 24"><path d="M7 4.500v15l12-7.500Z"/></svg>Flatten a copy</button>
+          <button class="btn"><svg viewBox="0 0 24 24"><path d="M7 4.500v15l12-7.500Z"/></svg>Web size</button>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>
