@@ -23,8 +23,9 @@ Krita was **not** run. The finger and pen were tested together, with simulated i
   Python shipped with Krita can talk to the hub without installing anything else.
 - **Krita 5.3.3 or newer.** That release
   [added the tool, brush and color change signals](https://krita.org/en/posts/2026/krita-5.3.3-released/).
-- **Finger and pen work together**, tested with a Wacom Intuos Pro L, with one limit: Windows ignores the finger in a zone
-  below the pen, on the side of the writing hand. It reaches the Xeneon when drawing at the bottom of the main screen.
+- **Finger and pen work together, with a real limit.** Tested with a Wacom Intuos Pro L: Windows ignores the finger in a wide
+  zone below the pen, on the side of the hand chosen in Windows. It reaches the Xeneon when the pen is in the lower part of
+  the main screen. The layout has to keep the vital controls out of it.
 - **Main risk now: the plugin.** It runs inside Krita, so a fault there can cost someone their drawing.
 - **Not alone.** Logitech and Stream Deck already have Krita plugins. A large screen with pictures is the
   difference; "it can control Krita" is not.
@@ -255,40 +256,51 @@ build 26300, a 3440 × 1440 screen above a Xeneon), with [a small program](krita
 hub's on the Xeneon, a drawing window on the main screen, and the finger's position read from the touchscreen itself, to
 count what Windows drops.
 
-**With a real tablet**: Wacom Intuos Pro L, driver 6.4.15, Windows Ink on, tablet mapped to all screens.
+**With a real tablet**: Wacom Intuos Pro L, driver 6.4.15, Windows Ink on, tablet mapped to all screens, a right-handed
+person. Two passes, one for each value of **Choose which hand you write with** in Windows:
 
-| Case | Touches received on the Xeneon |
-| --- | --- |
-| Pen away | 10 of 10 |
-| Pen hovering over the middle of the main screen | 10 of 10 |
-| Drawing in the upper half of the main screen | 11 of 11 |
-| Drawing at the very bottom, just above the Xeneon | **13 of 17** |
-| Dragging a slider for 14 s while drawing everywhere | Not cut once |
+| Case | Windows set to left hand | Windows set to right hand |
+| --- | --- | --- |
+| Pen away | 10 of 10 | 10 of 10 |
+| Pen hovering | 10 of 10 | **3 of 10** |
+| Drawing, first try | 11 of 11 | **6 of 10** |
+| Drawing at the very bottom, just above the Xeneon | **13 of 17** | **8 of 16** |
+| Dragging a slider while drawing | Not cut in 14 s | Not cut in 10 s |
 
-All four losses came with the pen above and to the right of the finger, roughly 350 to 1150 px across and 500 to 600 px up. A first pass, before positions were recorded, had also lost some touches: 2 of
-10 hovering, 1 of 10 drawing, and 10 in the "finger alone" step, where the pen was in fact drawing.
+The counts of the two columns do not compare the settings: the pen was not in the same places. In the second pass it stayed
+lower, and more often to the left of the finger. The positions do:
 
-**With a simulated pen**, the same shape: touches are lost only near the top edge of the Xeneon, with the pen at the
-bottom of the main screen and 300 to 600 px to the right of the finger. With the pen on the left, none, apart from two that a
-second run did not reproduce. The edge of the zone moves a little from one run to the next.
+- **Set to left hand**, the four losses all have the pen to the **right** of the finger, by 380 to 1150 px.
+- **Set to right hand**, the 19 losses all have the pen to the **left** of the finger, by 130 to 1160 px.
+- In both, the pen was 330 to 840 px higher than the finger. No touch was lost with the pen higher than that.
+
+So Windows ignores the finger in a zone **below the pen, on the side of the hand chosen in Windows**: where the palm would
+rest. Changing the setting moves the zone to the other side; it does not remove it. A first pass, before positions were
+recorded, had also lost some touches.
+
+**With a simulated pen**, the zone is on the same side but much smaller, a few hundred pixels at most. The simulation alone
+would have hidden most of the problem.
 
 **The cause** is Windows' palm rejection. Microsoft's test guide says a finger
 [within 12 cm of the pen](https://learn.microsoft.com/en-us/windows-hardware/design/component-guidelines/simultaneous-pen-and-touch-validation)
-may be ignored, and ties the risky side to **Choose which hand you write with** (Pen & Windows Ink). This PC was set to
-left-handed, which matches a zone to the lower left of the pen. The opposite setting was not tested.
+may be ignored, and ties the risky side to the same setting.
 
 What follows for the Edge:
 
-- **Undo, size and the other vital controls go on the side opposite the drawing hand.** The layout already does this, and
-  the free hand is there anyway. The Left-handed switch becomes a need, not a comfort.
+- **Undo, size and the other vital controls go at the end of the Xeneon opposite the drawing hand.** For a right-handed
+  person with the matching setting, a control at the left end is only at risk while drawing at the bottom left of the
+  canvas. The Left-handed switch becomes a need, not a comfort.
+- **The Windows hand setting must match the hand.** Set the wrong way, the zone falls on those very controls while drawing in
+  the middle of the canvas. Setup reads it (`UISettings.HandPreference`), asks which hand draws, and says when the two differ.
+  The Edge never changes it.
+- **Controls at the other end can miss a tap** while the pen is low. Nothing vital goes there, and none of them may rely on
+  quick repeated taps.
 - **Vital controls avoid the top of the Xeneon**, the closest to the pen. Undo and the eraser are at the bottom already;
   size is not, and could swap with them.
-- **Setup checks the Windows hand setting** and says when it does not match the Edge's. Reading it is possible
-  (`UISettings.HandPreference`); the Edge never changes it.
 - **A slider keeps working** once the finger is down, so a drag is safer than repeated taps.
-
 With the drawing window in another program, as Krita is, that window also kept the focus. `krita-pen-touch-test/run.ps1` runs
 the check again, guided, on any tablet.
+
 It should also depend on how Krita receives the pen. [Krita offers two modes](https://docs.krita.org/en/reference_manual/preferences/tablet_settings.html):
 Windows Ink, where Windows knows a pen is there, and WinTab, which it recommends for most Wacom tablets. With WinTab and
 Windows Ink turned off in the tablet's driver, Windows should see no pen and have nothing to arbitrate. That is reasoning,
@@ -386,7 +398,7 @@ between Edges happens at build time, from a folder in this repository.
 
 | Risk | How bad | What to do |
 | --- | --- | --- |
-| Touches ignored below the pen | Annoying: a tap that does nothing, near the bottom of the canvas | Vital controls on the other side and low, the Windows hand setting checked during setup |
+| Touches ignored below the pen, on the side of the hand set in Windows | Serious if the layout ignores it: up to half the taps lost when drawing low | Vital controls on the other side and low, the Windows hand setting checked during setup |
 | The plugin slows or freezes Krita, or breaks a drawing | Very bad: lost work | Event loop only, light polling, layer changes through undoable actions, long test on a large file |
 | Reading layers or presets is slow with big files or thousands of brushes | Medium | Measure; cache; pause while a stroke is in progress |
 | Installing in three steps with a restart puts people off | Medium | Steps that tick themselves, a picture of the setting |
@@ -396,7 +408,7 @@ between Edges happens at build time, from a folder in this repository.
 
 ## Open questions
 
-1. Does the zone where touch is ignored disappear with Windows Ink off (WinTab), and does it change sides with the Windows hand setting?
+1. Does the zone where touch is ignored disappear with Windows Ink off (WinTab)? And how often does it get in the way with the controls where the Edge puts them?
 2. What do `resources("preset")` and the layer walk cost on a real installation?
 3. Does moving a slider during a stroke change that stroke, wait, or disturb it?
 4. Do the signals fire reliably in 5.3.5, including after switching documents?
@@ -422,7 +434,8 @@ Not in v1: animation, color wheel, touchpad zone, tags, undo history, layer opac
 Small, thrown away afterwards, and it answers the question that matters:
 
 1. **Finger and pen, no Krita plugin.** Done: it works, apart from the zone below the pen. Left to check with
-   `krita-pen-touch-test/run.ps1`: Windows Ink off in the tablet's driver, and the other hand in Windows.
+   `krita-pen-touch-test/run.ps1`: Windows Ink off in the tablet's driver, and taps at the left end of the Xeneon, where the
+   vital controls would be.
 2. **One slider and one key.** A 100-line plugin and a pipe: brush size and undo from the Xeneon. Measure the delay between
    finger and Krita (goal: under 50 ms) and try it in the middle of a stroke.
 3. **The costs.** Time `resources("preset")`, the layer walk and thumbnails on a 6000 × 4000 file with 50 layers.
