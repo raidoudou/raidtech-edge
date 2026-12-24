@@ -27,9 +27,21 @@ Every change, its timing and the answers to the four hand tests are written to `
 ## Installing the plugin
 
 Adobe's two ways need the Creative Cloud app: its UXP Developer Tool (Add Plugin, pick `plugin/manifest.json`, Load), or a
-`.ccx` package made with that tool. Photoshop 26.9 or newer. **Not done yet**: the PC used here has Photoshop without
-Creative Cloud.
+`.ccx` package made with that tool. Photoshop 26.9 or newer.
 
+Without Creative Cloud, by hand and not documented by Adobe, Photoshop closed:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File docs/concepts/photoshop-prototype/install-plugin.ps1
+```
+
+It copies the plugin to `C:\Program Files\Common Files\Adobe\UXP\Plugins\External`, so Windows asks for administrator
+rights; `-Remove` takes it away. Photoshop may also need **Preferences > Plugins > Enable Developer Mode**.
+**Not tried yet**: it comes from [another developer's report](https://github.com/Immersive-Media-Technologies/photoshop-mcp-imt/issues/1)
+on Photoshop 28.1. That report says the user's own folder (`%APPDATA%\Adobe\UXP`, with an entry in `PS.json`) does not
+work on Windows, and it is so in 27.8 too: Photoshop reads the entry, then logs "failed to create/initialize plugin".
+
+Photoshop writes what it did with each plugin to `%APPDATA%\Adobe\Adobe Photoshop 2026\Logs\UXPLogs_*.log` (`upic::` lines).
 ## Checks
 
 | Command | What it proves | What it does not |

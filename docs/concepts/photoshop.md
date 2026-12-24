@@ -430,7 +430,7 @@ Edge is worth starting at all.
 | The local WebSocket is refused to the installed plugin | Medium | Nothing works | Test the `.ccx` at a cold start; retry loop; `127.0.0.1`; pairing over HTTP |
 | Installation warnings put people off | Medium | Fewer users | Explain first, Marketplace later |
 | Adobe's review refuses a Windows-only companion | Low to medium | No Marketplace | Ask before submitting; `.ccx` remains |
-| The plugin cannot be installed without the Creative Cloud app | Certain | Those users have no plugin | The COM connection, slower |
+| No supported way to install the plugin without the Creative Cloud app | Certain | Those users have no plugin | The COM connection, slower. Copying it to the user's Adobe folder fails (tried in 27.8); the shared folder needs an administrator |
 | Photoshop crashes | Seen once, in the AMD graphics driver, shortly after a check; not in the next four runs | Lost work, and the Edge gets the blame | Cause unknown: watch for it in every test |
 | Two versions to keep in step (Edge and plugin) | Certain | Support work | Version check, plugin shipped inside the Edge |
 
