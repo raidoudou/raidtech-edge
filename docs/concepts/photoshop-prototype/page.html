@@ -1,0 +1,216 @@
+<!doctype html>
+<!-- Prototype page for the Xeneon: a remote control, nothing is drawn here. It exists to measure, not to look finished. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>EdgeBrush, prototype</title>
+<style>
+  :root {
+    --bg: #0b0d12; --text: #e8ecf4; --accent: #7c5cff;
+    --surface: color-mix(in srgb, var(--text) 6%, var(--bg));
+    --surface-2: color-mix(in srgb, var(--text) 11%, var(--bg));
+    --muted: color-mix(in srgb, var(--text) 55%, var(--bg));
+    --sel: color-mix(in srgb, var(--accent) 28%, transparent);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { height: 100vh; padding: 20px; display: grid; grid-template-rows: 64px 1fr; gap: 16px; overflow: hidden;
+    background: var(--bg); color: var(--text); font: 500 20px/1.25 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    user-select: none; touch-action: none; font-variant-numeric: tabular-nums; }
+  button { font: inherit; color: inherit; border: 0; border-radius: 12px; min-height: 64px; padding: 0 24px; background: var(--surface-2); }
+  button:active { background: var(--sel); }
+  button.on { background: var(--sel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent); }
+  button:disabled { opacity: .4; }
+  header { display: flex; align-items: center; gap: 12px; }
+  header strong { font-size: 28px; font-weight: 600; }
+  #info { color: var(--muted); flex: 1; padding-left: 8px; }
+  #problem { padding: 0 24px; line-height: 64px; border-radius: 12px; background: #f59e0b; color: #0b0d12; }
+  [hidden] { display: none !important; }
+  main { display: grid; grid-template-columns: 1.1fr .8fr 1.3fr; gap: 16px; min-height: 0; }
+  section { background: var(--surface); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  .slider { flex: 1; position: relative; overflow: hidden; border-radius: 24px; background: var(--surface-2); display: flex;
+    align-items: center; justify-content: space-between; padding: 0 24px; color: #fff; touch-action: none; }
+  .slider::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--v, 0%); background: var(--accent); }
+  .slider > * { position: relative; pointer-events: none; }
+  .slider small { font-size: 17px; margin-left: 12px; }
+  .off { opacity: .4; pointer-events: none; }
+  .row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+  .row.tall button { min-height: 96px; }
+  .colors button { min-height: 72px; padding: 0; }
+  .stack { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: right; padding: 6px 8px; font-weight: 500; }
+  th { position: sticky; top: 0; color: var(--muted); font-size: 17px; }
+  th:first-child, td:first-child { text-align: left; }
+  .tests { display: grid; gap: 8px; margin-top: auto; }
+  .tests > div { display: grid; grid-template-columns: 1fr 88px 88px; gap: 8px; align-items: center; }
+  .tests button { padding: 0; }
+  #log { flex: none; color: var(--muted); font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (orientation: portrait) { body { grid-template-rows: auto 1fr; } header { flex-wrap: wrap; } main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <strong id="doc">Photoshop n’est pas connecté</strong><span id="info"></span>
+  <span id="problem" hidden></span>
+  <button data-link="uxp">Par le plugin</button><button data-link="com">Sans plugin</button>
+  <button id="quit">Fermer</button>
+</header>
+<main>
+  <section id="brush"></section>
+  <section>
+    <div class="row colors" id="colors"></div>
+    <div class="stack">
+      <div id="layer" style="display:flex;flex:1;max-height:110px"></div>
+      <div class="row"><button data-mode="release" class="on">Calque au lâcher</button><button data-mode="live">En continu</button></div>
+      <div class="row tall"><button data-run="undo">Annuler</button><button data-run="redo">Rétablir</button></div>
+      <button data-run="brushTool">Prendre l’outil Pinceau</button>
+    </div>
+  </section>
+  <section>
+    <div style="overflow-x: auto"><table><thead><tr><th>Du doigt à Photoshop</th><th>Essais</th><th>Médiane</th><th>95 %</th><th>Max</th><th>Dans Photoshop</th></tr></thead><tbody id="stats"></tbody></table></div>
+    <div class="tests" id="tests"></div>
+    <div id="log">En attente</div>
+  </section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const MAX = 2000;
+const sliders = {
+  size: { label: "Taille", unit: " px", at: (v) => (Math.log(v) / Math.log(MAX)) * 100, from: (p) => Math.max(1, Math.round(MAX ** (p / 100))) },
+  hardness: { label: "Dureté", unit: " %", min: 0 },
+  opacity: { label: "Opacité", unit: " %", min: 1 },
+  flow: { label: "Flux", unit: " %", min: 1 },
+  layerOpacity: { label: "Opacité du calque", unit: " %", min: 0 },
+};
+const names = { color: "Couleur", undo: "Annuler", redo: "Rétablir", brushTool: "Outil" };
+const problems = { "Photoshop is busy": "Photoshop est occupé", "Photoshop does not answer": "Photoshop ne répond pas : une fenêtre est peut-être ouverte",
+  "this tool has no brush": "Cet outil n’a pas de pinceau", "no document": "Aucun document ouvert", "no layer selected": "Aucun calque choisi" };
+const samples = {}; // "uxp size" -> { felt: [], inside: [] }
+let ws, state = null, link = null, mode = "release", touch = 0;
+const waiting = new Map(); // touch number -> time of the finger's event
+
+const send = (m) => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));
+function set(key, value) {
+  waiting.set(++touch, performance.now());
+  send({ t: "set", key, value, touch });
+}
+
+for (const [key, s] of Object.entries(sliders)) {
+  const el = document.createElement("div");
+  el.className = "slider off";
+  el.innerHTML = "<span></span><b></b>";
+  el.firstChild.textContent = s.label;
+  s.at ??= (v) => v;
+  s.from ??= (p) => Math.max(s.min, Math.round(p));
+  s.el = el;
+  s.show = (v) => {
+    el.classList.toggle("off", v === null || v === undefined);
+    if (v == null) return void (el.lastChild.textContent = "");
+    s.value = v;
+    el.style.setProperty("--v", `${Math.min(100, Math.max(0, s.at(key === "size" ? Math.max(v, 1) : v)))}%`);
+    el.lastChild.textContent = Math.round(v) + s.unit;
+  };
+  // Relative drag: the value moves with the finger, it does not jump to where the finger lands.
+  el.onpointerdown = (e) => {
+    el.setPointerCapture(e.pointerId);
+    s.drag = { x: e.clientX, from: s.at(s.value), value: s.value };
+  };
+  el.onpointermove = (e) => {
+    if (!s.drag) return;
+    const p = Math.min(100, Math.max(0, s.drag.from + ((e.clientX - s.drag.x) / el.clientWidth) * 100));
+    const v = s.from(p);
+    if (v === s.drag.value) return;
+    s.drag.value = v;
+    s.show(v);
+    if (key !== "layerOpacity" || mode === "live") set(key, v);
+    else s.drag.late = true;
+  };
+  el.onpointerup = el.onpointercancel = () => {
+    if (s.drag?.late) set(key, s.drag.value);
+    s.drag = null;
+    s.until = performance.now() + 600; // the finger's value stays until Photoshop's catches up
+  };
+  (key === "layerOpacity" ? $("#layer") : $("#brush")).append(el);
+}
+for (const c of ["d98b53", "a4502f", "5b2b2a", "22384a", "7fa3a8", "e9e1cf"]) {
+  const b = document.createElement("button");
+  b.style.background = `#${c}`;
+  b.setAttribute("aria-label", `Couleur ${c}`);
+  b.onclick = () => set("color", c);
+  $("#colors").append(b);
+}
+for (const text of ["Je peins, puis je règle entre deux traits", "Je règle pendant un trait : il n’est pas coupé", "Stylet au-dessus de la tablette : le toucher marche", "Une fenêtre de Photoshop ouverte, puis fermée : ça repart"]) {
+  const row = document.createElement("div");
+  const label = document.createElement("span");
+  label.textContent = text;
+  row.append(label);
+  for (const ok of [true, false]) {
+    const b = document.createElement("button");
+    b.textContent = ok ? "Oui" : "Non";
+    b.onclick = () => {
+      row.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+      send({ t: "verdict", test: text, ok });
+    };
+    row.append(b);
+  }
+  $("#tests").append(row);
+}
+document.querySelectorAll("[data-run]").forEach((b) => (b.onclick = () => set(b.dataset.run)));
+document.querySelectorAll("[data-link]").forEach((b) => (b.onclick = () => send({ t: "link", link: b.dataset.link })));
+document.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll("[data-mode]").forEach((x) => x.classList.toggle("on", x === b));
+}));
+$("#quit").onclick = () => send({ t: "quit" });
+
+function show(m) {
+  ({ state, link } = m);
+  $("#doc").textContent = !link ? "Photoshop n’est pas connecté" : state?.doc ?? "Aucun document ouvert";
+  $("#info").textContent = state ? [state.tool, state.layer?.name, state.history && `${state.history.count} étapes, ${state.history.name}`].filter(Boolean).join(", ") : "";
+  $("#problem").hidden = !m.problem;
+  $("#problem").textContent = problems[m.problem] ?? m.problem ?? "";
+  document.querySelectorAll("[data-link]").forEach((b) => {
+    b.disabled = !m[b.dataset.link];
+    b.classList.toggle("on", b.dataset.link === link);
+  });
+  for (const [key, s] of Object.entries(sliders)) {
+    const busy = s.drag || performance.now() < (s.until ?? 0) || waiting.size;
+    if (!busy) s.show(key === "layerOpacity" ? state?.layer?.opacity : state?.[key]);
+  }
+}
+const at = (list, p) => [...list].sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * p))];
+function finished(m) {
+  const from = waiting.get(m.touch);
+  // Values replaced by a newer one never come back: forget them with the one that did.
+  for (const t of waiting.keys()) if (t <= m.touch) waiting.delete(t);
+  if (m.error || from === undefined) return;
+  const ms = performance.now() - from;
+  send({ t: "felt", key: m.key, via: m.via, ms });
+  const s = (samples[`${m.via} ${m.key}`] ??= { felt: [], inside: [] });
+  s.felt.push(ms);
+  s.inside.push(m.photoshopMs);
+  $("#stats").replaceChildren(...Object.entries(samples).slice(-5).map(([id, v]) => {
+    const [via, key] = id.split(" ");
+    const tr = document.createElement("tr");
+    const cells = [`${sliders[key]?.label ?? names[key]}, ${via === "uxp" ? "plugin" : "sans plugin"}`, v.felt.length,
+      ...[at(v.felt, 0.5), at(v.felt, 0.95), at(v.felt, 1), at(v.inside, 0.5)].map((n) => `${Math.round(n)} ms`)];
+    for (const c of cells) tr.append(Object.assign(document.createElement("td"), { textContent: c }));
+    return tr;
+  }));
+}
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/`);
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.t === "state") show(m);
+    else if (m.t === "done") finished(m);
+    else if (m.t === "event") $("#log").textContent = `Photoshop signale : ${m.name}`;
+    else if (m.t === "log") $("#log").textContent = m.text;
+  };
+  ws.onclose = () => { waiting.clear(); show({ state: null, link: null, problem: null }); setTimeout(connect, 1000); };
+}
+connect();
+</script>
+</body>
+</html>

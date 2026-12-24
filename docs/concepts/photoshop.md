@@ -1,8 +1,11 @@
 # Concept: an Edge for Adobe Photoshop
 
-A touch companion for Adobe® Photoshop® software on the Xeneon. This is a concept, not a plan of record: nothing is
-built, and Photoshop was not installed on the PC where it was written, so **nothing here was tried in Photoshop**. Facts
-come from Adobe's documentation, read on 24 December 2026, and from developers' reports where Adobe documents nothing.
+A touch companion for Adobe® Photoshop® software on the Xeneon: a **remote control**. The user draws in Photoshop, with
+their usual pen or mouse; nothing is ever drawn on the Xeneon, and no canvas is shown there.
+
+This is a concept, not a plan of record. Facts come from Adobe's documentation, read on 24 December 2026, and from
+developers' reports where Adobe documents nothing. A [prototype](photoshop-prototype/README.md) then tried the main
+commands in Photoshop 27.8; what it measured is marked **Measured**.
 
 Mockup of the main view: [`photoshop-mockup.html`](photoshop-mockup.html) (2560 × 720, made-up content).
 
@@ -15,14 +18,17 @@ Mockup of the main view: [`photoshop-mockup.html`](photoshop-mockup.html) (2560 
 - **Layers, colors, history and recorded actions rest on documented APIs.** Brush size, hardness, opacity, flow and
   presets do not: they work through `batchPlay` descriptors that developers found themselves.
 - **Photoshop does not announce every brush change**, so the Edge has to read the brush regularly.
-- **Main risk**: whether a slider under the finger feels immediate and leaves the pen stroke alone. No document answers
-  that. The first prototype must, before any design work.
+- **Fast enough, inside Photoshop**: a brush change takes about 10 ms through UXP. Through COM, without a plugin, about
+  260 ms: usable, not smooth.
+- **Main risk**: whether a change leaves a pen stroke alone, and whether touch works while the pen is near the tablet.
+  Only a hand test can tell, and the prototype is ready for it.
 - **Recommended v1**: brush, color, layers, history, recorded actions, zoom, for painting and retouching.
 
 ### How sure each claim is
 
 | Label | Meaning |
 | --- | --- |
+| **Measured** | Worked in Photoshop 27.8 with the prototype |
 | **Documented** | In Adobe's reference, linked. Still to be checked on a real Photoshop |
 | **Reported** | Not documented by Adobe; a developer posted that it works, linked. Can break with an update |
 | **To test** | No reliable source either way, or the sources disagree |
@@ -59,9 +65,9 @@ API pages cited often: [Photoshop][ps-app], [Document][ps-doc], [Layer][ps-layer
 
 | Feature | Value | Feasibility | Priority |
 | --- | --- | --- | --- |
-| Size | Very high | **Reported**. Read `currentToolOptions`, change `brush.diameter`, write the whole descriptor back to the tool. Setting one field alone [reset the others][f-hardness] | v1 |
-| Hardness | High | **Reported**, same way, [working code][f-hardness] (`brush.hardness`). Meaningless for some tips: hide the slider when the field is absent | v1 |
-| Opacity and flow | Very high | **Reported**: developers [drive both from sliders][f-brushevents]. The `flow` field [is confirmed][f-strength], the opacity field's exact name is to test | v1 |
+| Size | Very high | **Measured**. Read `currentToolOptions`, change `brush.diameter`, write the whole descriptor back to the tool. Setting one field alone [reset the others][f-hardness] | v1 |
+| Hardness | High | **Measured**, same way, [working code][f-hardness] (`brush.hardness`). Meaningless for some tips: hide the slider when the field is absent | v1 |
+| Opacity and flow | Very high | **Measured**, fields `opacity` and `flow` of the same descriptor. Developers [drive both from sliders][f-brushevents] too, and [blur's strength is its `flow`][f-strength] | v1 |
 | Brush presets, by name | High | **Reported**. The list comes from the application's `presetManager` or `brush` property, selection by name, and [two presets with the same name cannot be told apart][f-presets] | v1, favorites chosen by the user |
 | Which preset is active | Medium | **To test**. Reading the tool gives an [internal name, not the one users see][f-activename], and Adobe treated the visible name as a feature still to add in [October 2026][f-activename]. The `select` event does carry the real name, so the Edge knows it only after a change made while it is connected | v1, best effort |
 | Preset previews | Medium | **Not possible** today, [according to a developer who tried][f-names]. The Edge draws its own dab from size and hardness | Dropped |
@@ -72,7 +78,7 @@ API pages cited often: [Photoshop][ps-app], [Document][ps-doc], [Layer][ps-layer
 
 | Feature | Value | Feasibility | Priority |
 | --- | --- | --- | --- |
-| Foreground and background color | Very high | **Documented**: `foregroundColor`, `backgroundColor`, read and write ([Photoshop][ps-app]) | v1 |
+| Foreground and background color | Very high | **Measured** for the foreground: `foregroundColor`, `backgroundColor`, read and write ([Photoshop][ps-app]) | v1 |
 | Color field and hue bar | Very high | Drawn by the Edge, sent as a color. **Documented** for the write | v1 |
 | Swap, reset to black and white | High | Swap: **documented** (write both). Reset: the same | v1 |
 | Recent colors, the user's own palettes | High | Kept by the hub module, no Photoshop API needed | v1 (recent), later (palettes) |
@@ -89,7 +95,7 @@ the same color can look different on each. The Edge is for choosing, not for pro
 | Layer list, groups | Very high | **Documented**: `document.layers`, [`core.getLayerTree`][ps-core] (23.1+) | v1 |
 | Select one or several | High | **Documented**: `activeLayers`, writable with an array since [26.9][ps-log] | v1 |
 | Show, hide, lock | High | **Documented**: `visible`, `allLocked` ([Layer][ps-layer]) | v1 |
-| Opacity, fill | Very high | **Documented**: `opacity`, `fillOpacity` | v1 |
+| Opacity, fill | Very high | **Measured** for `opacity`; `fillOpacity` is documented | v1 |
 | Blend mode | High | **Documented**: `blendMode`, 28 modes | v1 |
 | New, duplicate, delete, merge, group | High | **Documented** | v1 (new, duplicate, delete), later (rest) |
 | Reorder | Medium | **Documented**: `layer.move` | Later: a long drag in a list is easy to get wrong |
@@ -110,7 +116,7 @@ the same color can look different on each. The Edge is for choosing, not for pro
 
 | Feature | Value | Feasibility | Priority |
 | --- | --- | --- | --- |
-| Undo, redo, last states | Very high | **Documented**: `historyStates`, `activeHistoryState` read and write ([Document][ps-doc]) | v1 |
+| Undo, redo, last states | Very high | **Measured**: `historyStates`, `activeHistoryState` read and write ([Document][ps-doc]) | v1 |
 | Snapshots | Medium | Reading: **documented** (`snapshot`). Making one: **to test** | Later |
 | Current tool | High | **Documented**: `app.currentTool`, [`core.getActiveTool`][ps-core] | v1 |
 | Change tool | High | **Reported**: `select` with the tool's reference ([example][f-hardness]). `currentTool` is read-only | v1, the user's 12 tools |
@@ -209,7 +215,8 @@ Every change goes through [`executeAsModal`][modal]. It shapes the whole design:
 - **After two seconds, Photoshop shows a progress bar.** Calls must stay short.
 - **Our own changes are silent**: events are not sent while a normal modal call runs. After each change the plugin reads
   the result and reports it itself.
-- **A drag must be one history state**, not forty: `suspendHistory` groups changes, but only inside one modal call.
+- **A drag must be one history state.** Measured: 20 layer opacity changes make 20 states. `suspendHistory` groups changes,
+  but only inside one modal call. Brush changes add no state.
 
 | Gesture | Proposed behavior |
 | --- | --- |
@@ -257,7 +264,7 @@ Test on the last 26.x, on 27.x and on 28.x: [27.9 changed the UI layer under plu
 | Alternative | Gives | Cost |
 | --- | --- | --- |
 | Keyboard shortcuts sent by the hub | Tools, undo, brush steps, keys held; no plugin | Blind: no values, depends on the user's shortcuts and keyboard. Good **complement** |
-| ExtendScript driven from Windows (COM) | Perhaps most of the same commands with no plugin to install | **To test**: only Adobe scripting guides of the CS era were found. The Illustrator concept builds on the same technique, so its prototype will say much about it. Adobe has [no plan to remove ExtendScript][legacy] but does not develop it |
+| ExtendScript driven from Windows (COM) | **Measured**: brush, color, layer opacity, history, brush names, with **nothing to install**. The focus stays where it is | About 125 ms for any call, 260 ms for a brush change: a slider moves by jumps. No events, so it must poll. Adobe has [no plan to remove ExtendScript][legacy] but does not develop it. **The fallback**, or a first try before installing the plugin |
 | CEP panel | Older, well known | On its way out: Adobe schedules its [removal for December 2029][roadmap]. No |
 | [Hybrid plugin][hybrid] (UXP + C++) | Native speed, the C++ SDK | Administrator password at each install, three architectures for the Marketplace. Last resort |
 
@@ -417,21 +424,23 @@ Edge is worth starting at all.
 
 | Risk | Likelihood | Effect | What we do |
 | --- | --- | --- | --- |
-| Live sliders lag or disturb the stroke | Unknown | Kills the best feature | Prototype first; fall back to applying on release |
+| A change disturbs the pen stroke | Unknown (speed itself is good through UXP) | Kills the best feature | Hand test first; fall back to applying between strokes |
 | Pen near the tablet blocks touch on the Xeneon | Unknown | Two-handed use lost | Test with a real tablet in the first hour |
 | Undocumented brush descriptors change with an update | Medium | Brush zone breaks | One file for all of them, a check at connection, hide what fails, test each Photoshop beta |
 | The local WebSocket is refused to the installed plugin | Medium | Nothing works | Test the `.ccx` at a cold start; retry loop; `127.0.0.1`; pairing over HTTP |
 | Installation warnings put people off | Medium | Fewer users | Explain first, Marketplace later |
 | Adobe's review refuses a Windows-only companion | Low to medium | No Marketplace | Ask before submitting; `.ccx` remains |
+| The plugin cannot be installed without the Creative Cloud app | Certain | Those users have no plugin | The COM connection, slower |
+| Photoshop crashes | Seen once, in the AMD graphics driver, shortly after a check; not in the next four runs | Lost work, and the Edge gets the blame | Cause unknown: watch for it in every test |
 | Two versions to keep in step (Edge and plugin) | Certain | Support work | Version check, plugin shipped inside the Edge |
-| The user's Photoshop subscription is needed to test | Certain | No tests without it | See the decisions below |
 
 ## Open questions
 
 1. Does touch still work while the pen hovers over the tablet?
 2. What happens to an `executeAsModal` call sent during a stroke: refused, queued, or does it cut the stroke?
-3. How long does a brush change take, from finger to Photoshop, on 26.x and 28.x?
-4. Does a brush change leave anything in the history, or in an action being recorded?
+3. How long does a brush change take from finger to Photoshop through the plugin (socket and `executeAsModal` included), and
+   on 26.x and 28.x?
+4. Does a brush change get into an action being recorded? (Into the history: no, measured.)
 5. Which `Origin` does a UXP WebSocket send, and which form of `domains` works in an installed plugin?
 6. Do the plugin's timers and socket keep running while a dialog is open?
 7. Which events does Photoshop 28 send for the brush, undo and layer changes?
@@ -458,11 +467,10 @@ be a **retouching** Edge, with another name.
 
 ## First prototype
 
-**Goal**: answer questions 1 to 7. No design, thrown away afterwards.
-
-- A plugin of one file, `loadEvent: startup`, that connects to a small server on the PC and logs everything.
-- One plain page on the Xeneon: a size slider, an opacity slider, a color, a layer opacity slider, Undo.
-- Each change is timed at three points: finger, plugin, Photoshop done.
+**Goal**: answer questions 1 to 7. No design, thrown away afterwards. It is written, in
+[`photoshop-prototype/`](photoshop-prototype/README.md), with its measurements: a plugin, a small server, a plain page for
+the Xeneon, and the COM connection to compare. **Still open**: the plugin has not been installed in Photoshop (that needs the
+Creative Cloud app), and nobody has painted with it.
 
 | Test | Good enough |
 | --- | --- |
