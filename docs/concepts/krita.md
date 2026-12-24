@@ -10,7 +10,7 @@ Mockup of the main view: [`krita-main-view.html`](krita-main-view.html), 2560 ×
 
 **How this was checked** (2026-12-24): Krita's manual, its release posts, and its source at tag `v6.0.5`, which also
 builds 5.3.5. The contents of the Windows builds were read from the index of the official 5.3.5 and 6.0.5 zip files.
-Krita was **not** run, and no real tablet was tested. The finger and pen were tested together with simulated input
+Krita was **not** run. The finger and pen were tested together, with simulated input and with a real tablet
 ([results](#will-windows-accept-the-finger-while-the-pen-is-in-use)). In the tables:
 
 - **Yes**: the function or action exists in the source. It has still not been run.
@@ -23,8 +23,9 @@ Krita was **not** run, and no real tablet was tested. The finger and pen were te
   Python shipped with Krita can talk to the hub without installing anything else.
 - **Krita 5.3.3 or newer.** That release
   [added the tool, brush and color change signals](https://krita.org/en/posts/2026/krita-5.3.3-released/).
-- **Main risk: a finger ignored while the pen is in use.** Windows does this near the pen. With simulated input it did not
-  happen across two screens: every touch on the Xeneon arrived. A real tablet and its driver still have to confirm it.
+- **Finger and pen work together**, tested with a Wacom Intuos Pro L, with one limit: Windows ignores the finger in a zone
+  below the pen, on the side of the writing hand. It reaches the Xeneon when drawing at the bottom of the main screen.
+- **Main risk now: the plugin.** It runs inside Krita, so a fault there can cost someone their drawing.
 - **Not alone.** Logitech and Stream Deck already have Krita plugins. A large screen with pictures is the
   difference; "it can control Krita" is not.
 
@@ -238,8 +239,8 @@ window opens it on the PC, where the Edge cannot close it.
 
 ### Will Windows accept the finger while the pen is in use?
 
-This is the question that decides the project. **So far, yes**: with simulated input, on this PC. Still to confirm with a
-real tablet.
+This is the question that decided the project. **Yes, except in a zone below the pen**, which can be kept away from the
+controls that matter.
 
 - Windows has a setting, **Ignore touch input when I'm using my pen** (Pen & Windows Ink).
 - Microsoft says [simultaneous pen and touch has been possible since Windows 10 1607](https://learn.microsoft.com/en-us/windows-hardware/design/component-guidelines/simultaneous-pen-and-touch-validation),
@@ -249,34 +250,51 @@ real tablet.
   that with the setting off, a finger landing **after** the pen is still ignored, in Edge and Chrome on Windows 11. The Edge
   uses the same engine (WebView2).
 
-None of these sources says what happens when the pen and the finger are on **two different screens**, which is our case. So
-it was tested, with [a small program](krita-pen-touch-test/PenTest.cs): a window like the hub's on a real Xeneon, a drawing
-window on the main screen, and a pen and a finger injected through Windows' own input functions (Windows 11 build 26300,
-2026-12-24, default pen settings, 10 taps per case).
+None of these sources covers a pen and a finger on **two different screens**, so it was tested on 2026-12-24 (Windows 11
+build 26300, a 3440 × 1440 screen above a Xeneon), with [a small program](krita-pen-touch-test/PenTest.cs): a window like the
+hub's on the Xeneon, a drawing window on the main screen, and the finger's position read from the touchscreen itself, to
+count what Windows drops.
+
+**With a real tablet**: Wacom Intuos Pro L, driver 6.4.15, Windows Ink on, tablet mapped to all screens.
 
 | Case | Touches received on the Xeneon |
 | --- | --- |
-| Finger alone | 10 of 10 |
-| Pen hovering over the main screen, then the finger | 10 of 10 |
-| Pen drawing on the main screen, then the finger | 10 of 10, the stroke was not cut |
-| Finger dragging a slider, then the pen arrives and draws | The drag continued to the end, not canceled |
-| Control: pen hovering on the Xeneon itself | 7 of 10 |
-| Control: pen drawing on the Xeneon itself | 7 of 10 |
+| Pen away | 10 of 10 |
+| Pen hovering over the middle of the main screen | 10 of 10 |
+| Drawing in the upper half of the main screen | 11 of 11 |
+| Drawing at the very bottom, just above the Xeneon | **13 of 17** |
+| Dragging a slider for 14 s while drawing everywhere | Not cut once |
 
-The three taps lost in the controls are the ones nearest the pen. So Windows' filter was active in the test, and it works
-around the pen, not on the whole PC. The three main cases gave the same count each time they were run. With the drawing
-window in another program, as Krita is, that window also kept the focus.
+All four losses came with the pen above and to the right of the finger, roughly 350 to 1150 px across and 500 to 600 px up. A first pass, before positions were recorded, had also lost some touches: 2 of
+10 hovering, 1 of 10 drawing, and 10 in the "finger alone" step, where the pen was in fact drawing.
 
-What this does not prove: a real tablet goes through its driver, which may behave differently, and the user may have turned
-on the Windows setting above, which was left alone here. `krita-pen-touch-test/run.ps1` runs the same check, guided, with a
-real pen.
+**With a simulated pen**, the same shape: touches are lost only near the top edge of the Xeneon, with the pen at the
+bottom of the main screen and 300 to 600 px to the right of the finger. With the pen on the left, none, apart from two that a
+second run did not reproduce. The edge of the zone moves a little from one run to the next.
+
+**The cause** is Windows' palm rejection. Microsoft's test guide says a finger
+[within 12 cm of the pen](https://learn.microsoft.com/en-us/windows-hardware/design/component-guidelines/simultaneous-pen-and-touch-validation)
+may be ignored, and ties the risky side to **Choose which hand you write with** (Pen & Windows Ink). This PC was set to
+left-handed, which matches a zone to the lower left of the pen. The opposite setting was not tested.
+
+What follows for the Edge:
+
+- **Undo, size and the other vital controls go on the side opposite the drawing hand.** The layout already does this, and
+  the free hand is there anyway. The Left-handed switch becomes a need, not a comfort.
+- **Vital controls avoid the top of the Xeneon**, the closest to the pen. Undo and the eraser are at the bottom already;
+  size is not, and could swap with them.
+- **Setup checks the Windows hand setting** and says when it does not match the Edge's. Reading it is possible
+  (`UISettings.HandPreference`); the Edge never changes it.
+- **A slider keeps working** once the finger is down, so a drag is safer than repeated taps.
+
+With the drawing window in another program, as Krita is, that window also kept the focus. `krita-pen-touch-test/run.ps1` runs
+the check again, guided, on any tablet.
 It should also depend on how Krita receives the pen. [Krita offers two modes](https://docs.krita.org/en/reference_manual/preferences/tablet_settings.html):
 Windows Ink, where Windows knows a pen is there, and WinTab, which it recommends for most Wacom tablets. With WinTab and
 Windows Ink turned off in the tablet's driver, Windows should see no pen and have nothing to arbitrate. That is reasoning,
 not a test.
 
-If a real tablet still blocks touch while the pen hovers, the Edge is usable but needs the pen lifted away, and must explain
-it. If some tablets block it completely, they go on a list in the Edge's page.
+If another tablet turns out to block touch completely, it goes on a list in the Edge's page.
 
 ### A tablet mapped to all screens
 
@@ -368,7 +386,7 @@ between Edges happens at build time, from a folder in this repository.
 
 | Risk | How bad | What to do |
 | --- | --- | --- |
-| A real tablet makes Windows ignore the finger, unlike the simulated pen | Could stop the project | Guided test with a real tablet, before any interface |
+| Touches ignored below the pen | Annoying: a tap that does nothing, near the bottom of the canvas | Vital controls on the other side and low, the Windows hand setting checked during setup |
 | The plugin slows or freezes Krita, or breaks a drawing | Very bad: lost work | Event loop only, light polling, layer changes through undoable actions, long test on a large file |
 | Reading layers or presets is slow with big files or thousands of brushes | Medium | Measure; cache; pause while a stroke is in progress |
 | Installing in three steps with a restart puts people off | Medium | Steps that tick themselves, a picture of the setting |
@@ -378,7 +396,7 @@ between Edges happens at build time, from a folder in this repository.
 
 ## Open questions
 
-1. Does touch work on the Xeneon with a real pen as it does with a simulated one, in Windows Ink and in WinTab?
+1. Does the zone where touch is ignored disappear with Windows Ink off (WinTab), and does it change sides with the Windows hand setting?
 2. What do `resources("preset")` and the layer walk cost on a real installation?
 3. Does moving a slider during a stroke change that stroke, wait, or disturb it?
 4. Do the signals fire reliably in 5.3.5, including after switching documents?
@@ -403,9 +421,8 @@ Not in v1: animation, color wheel, touchpad zone, tags, undo history, layer opac
 
 Small, thrown away afterwards, and it answers the question that matters:
 
-1. **Finger and pen, no Krita plugin.** Done with simulated input: it works. Left to do with a real tablet:
-   `krita-pen-touch-test/run.ps1`, once with Windows Ink on in the tablet's driver and once with it off, noting the tablet
-   and the driver. **If touch is dropped in every case, stop here.**
+1. **Finger and pen, no Krita plugin.** Done: it works, apart from the zone below the pen. Left to check with
+   `krita-pen-touch-test/run.ps1`: Windows Ink off in the tablet's driver, and the other hand in Windows.
 2. **One slider and one key.** A 100-line plugin and a pipe: brush size and undo from the Xeneon. Measure the delay between
    finger and Krita (goal: under 50 ms) and try it in the middle of a stroke.
 3. **The costs.** Time `resources("preset")`, the layer walk and thumbnails on a 6000 × 4000 file with 50 layers.

@@ -1,5 +1,5 @@
-# Builds the test in the temp folder and runs it. -Mode manual (default), auto, split.
-param([ValidateSet("manual", "auto", "split")][string]$Mode = "manual", [switch]$SelfTest)
+# Builds the test in the temp folder and runs it. -Mode manual (default), auto, split, sweep.
+param([ValidateSet("manual", "auto", "split", "sweep")][string]$Mode = "manual", [switch]$SelfTest)
 $ErrorActionPreference = "Stop"
 $out = Join-Path $env:TEMP "raidtech-pen-touch-test"
 New-Item -ItemType Directory -Force $out | Out-Null
