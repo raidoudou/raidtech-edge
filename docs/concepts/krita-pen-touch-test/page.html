@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}body{height:100vh;background:#0b0d12;color:#e8ecf4;font:500 26px "Segoe UI Variable Display","Segoe UI",sans-serif;display:grid;grid-template-columns:900px 1fr 340px;gap:24px;padding:28px;user-select:none;touch-action:none;overflow:hidden}
+h1{font-size:40px;font-weight:600;margin-bottom:16px}p{color:#a5a9b3;line-height:1.4}#n{margin-top:28px;font-variant-numeric:tabular-nums;line-height:1.6}#pad,#bar,button{border-radius:20px;background:#1f222a;display:grid;place-items:center;font:inherit;color:inherit;border:0;font-size:32px;touch-action:none}
+#pad.hit{background:#7c5cff}#bar{display:none;position:relative;overflow:hidden}#bar i{position:absolute;inset:0 auto 0 0;width:0;background:#7c5cff}#bar span{position:relative}button{background:#7c5cff;color:#fff}</style>
+<div><h1 id="t">Test doigt et stylet</h1><p id="d">Préparation…</p><div id="n"></div></div><div id="pad">Touche ici</div><div id="bar"><i></i><span>Glisse le doigt ici, de gauche à droite et retour</span></div><button id="next">Commencer</button>
+<script>
+const $=i=>document.getElementById(i),send=s=>chrome.webview.postMessage(s);
+const S=[["1. Le doigt seul","Pose le stylet loin de la tablette. Touche dix fois la grande zone."],["2. Le stylet survole","Garde le stylet juste au-dessus de la tablette, sans appuyer, dans la fenêtre blanche. Touche dix fois la zone avec l’autre main."],["3. Le stylet dessine","Gribouille sans t’arrêter dans la fenêtre blanche. En même temps, touche dix fois la zone."],["4. Le curseur","Gribouille sans t’arrêter. En même temps, glisse le doigt sur la barre pendant dix secondes."],["C’est fini","Merci. Touche Fermer : je lis les résultats."]];
+let s=-1,got=0,can=0,mv=0,hid=0,pen="-";
+const show=()=>{$("n").textContent=s<0||s>3?"":`Touches envoyées par l’écran : ${hid} · reçues : ${got} · annulées : ${can} · stylet vu comme : ${pen}`};
+for(const e of["pointerdown","pointermove","pointerup","pointercancel"])addEventListener(e,v=>{if(v.target.id==="next")return;send(e.slice(7)+"-"+v.pointerType+"\t"+Math.round(v.clientX)+","+Math.round(v.clientY));
+if(e==="pointerdown"){got++;$("pad").classList.add("hit")}if(e==="pointerup"||e==="pointercancel")$("pad").classList.remove("hit");if(e==="pointercancel")can++;
+if(s===3&&v.pointerType==="touch"){const r=$("bar").getBoundingClientRect();$("bar").firstElementChild.style.width=Math.max(0,Math.min(100,(v.clientX-r.left)/r.width*100))+"%"}show()},{passive:false});
+addEventListener("contextmenu",e=>e.preventDefault());
+$("next").onpointerup=()=>{if(s>3){send("cmd\tquit");return}s++;got=can=hid=0;pen="-";send("cmd\tnext");[$("t").textContent,$("d").textContent]=S[s];$("next").textContent=s>3?"Fermer":"Suivant";$("pad").style.display=s===3?"none":"grid";$("bar").style.display=s===3?"grid":"none";show()};
+chrome.webview.addEventListener("message",m=>{if(m.data==="manual"){$("d").textContent="Quatre essais, une minute. Le stylet dessine dans la fenêtre blanche du grand écran, le doigt touche seulement le Xeneon.";return}[hid,pen]=m.data.split("\t");show()});
+</script></html>

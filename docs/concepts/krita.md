@@ -3,11 +3,15 @@
 A touch companion for [Krita](https://krita.org) on the Xeneon: brushes, sliders, colors, layers and undo under the hand
 that does not hold the pen. This is a concept, nothing is built. "Krita Edge" is a working name.
 
+**The Xeneon is never a drawing surface.** The pen stays on its tablet and draws in Krita, on the main screen; the finger
+only changes settings on the Xeneon.
+
 Mockup of the main view: [`krita-main-view.html`](krita-main-view.html), 2560 × 720, made-up content. Open it in a browser.
 
 **How this was checked** (2026-12-24): Krita's manual, its release posts, and its source at tag `v6.0.5`, which also
 builds 5.3.5. The contents of the Windows builds were read from the index of the official 5.3.5 and 6.0.5 zip files.
-Krita was **not** installed or run, and no tablet was tested. In the tables:
+Krita was **not** run, and no real tablet was tested. The finger and pen were tested together with simulated input
+([results](#will-windows-accept-the-finger-while-the-pen-is-in-use)). In the tables:
 
 - **Yes**: the function or action exists in the source. It has still not been run.
 - **To test**: it should work, but something in the way is unproven.
@@ -19,8 +23,8 @@ Krita was **not** installed or run, and no tablet was tested. In the tables:
   Python shipped with Krita can talk to the hub without installing anything else.
 - **Krita 5.3.3 or newer.** That release
   [added the tool, brush and color change signals](https://krita.org/en/posts/2026/krita-5.3.3-released/).
-- **Main risk: Windows, not Krita.** Windows can ignore a finger while a pen is in use, and that could defeat the whole
-  idea with some tablet settings. It has to be tried on a real tablet before building the interface.
+- **Main risk: a finger ignored while the pen is in use.** Windows does this near the pen. With simulated input it did not
+  happen across two screens: every touch on the Xeneon arrived. A real tablet and its driver still have to confirm it.
 - **Not alone.** Logitech and Stream Deck already have Krita plugins. A large screen with pictures is the
   difference; "it can control Krita" is not.
 
@@ -234,7 +238,8 @@ window opens it on the PC, where the Edge cannot close it.
 
 ### Will Windows accept the finger while the pen is in use?
 
-This is the question that decides the project.
+This is the question that decides the project. **So far, yes**: with simulated input, on this PC. Still to confirm with a
+real tablet.
 
 - Windows has a setting, **Ignore touch input when I'm using my pen** (Pen & Windows Ink).
 - Microsoft says [simultaneous pen and touch has been possible since Windows 10 1607](https://learn.microsoft.com/en-us/windows-hardware/design/component-guidelines/simultaneous-pen-and-touch-validation),
@@ -244,16 +249,34 @@ This is the question that decides the project.
   that with the setting off, a finger landing **after** the pen is still ignored, in Edge and Chrome on Windows 11. The Edge
   uses the same engine (WebView2).
 
-None of these sources says what happens when the pen and the finger are on **two different devices**, which is our case.
-So the answer is unknown.
+None of these sources says what happens when the pen and the finger are on **two different screens**, which is our case. So
+it was tested, with [a small program](krita-pen-touch-test/PenTest.cs): a window like the hub's on a real Xeneon, a drawing
+window on the main screen, and a pen and a finger injected through Windows' own input functions (Windows 11 build 26300,
+2026-12-24, default pen settings, 10 taps per case).
 
+| Case | Touches received on the Xeneon |
+| --- | --- |
+| Finger alone | 10 of 10 |
+| Pen hovering over the main screen, then the finger | 10 of 10 |
+| Pen drawing on the main screen, then the finger | 10 of 10, the stroke was not cut |
+| Finger dragging a slider, then the pen arrives and draws | The drag continued to the end, not canceled |
+| Control: pen hovering on the Xeneon itself | 7 of 10 |
+| Control: pen drawing on the Xeneon itself | 7 of 10 |
+
+The three taps lost in the controls are the ones nearest the pen. So Windows' filter was active in the test, and it works
+around the pen, not on the whole PC. The three main cases gave the same count each time they were run. With the drawing
+window in another program, as Krita is, that window also kept the focus.
+
+What this does not prove: a real tablet goes through its driver, which may behave differently, and the user may have turned
+on the Windows setting above, which was left alone here. `krita-pen-touch-test/run.ps1` runs the same check, guided, with a
+real pen.
 It should also depend on how Krita receives the pen. [Krita offers two modes](https://docs.krita.org/en/reference_manual/preferences/tablet_settings.html):
 Windows Ink, where Windows knows a pen is there, and WinTab, which it recommends for most Wacom tablets. With WinTab and
 Windows Ink turned off in the tablet's driver, Windows should see no pen and have nothing to arbitrate. That is reasoning,
 not a test.
 
-If touch is ignored only while the pen hovers, the Edge is usable but needs the pen lifted away, and must explain it. If
-some tablets block it completely, they go on a list in the Edge's page.
+If a real tablet still blocks touch while the pen hovers, the Edge is usable but needs the pen lifted away, and must explain
+it. If some tablets block it completely, they go on a list in the Edge's page.
 
 ### A tablet mapped to all screens
 
@@ -345,7 +368,7 @@ between Edges happens at build time, from a folder in this repository.
 
 | Risk | How bad | What to do |
 | --- | --- | --- |
-| Windows ignores the finger while the pen is in use | Could stop the project | First prototype, before any interface |
+| A real tablet makes Windows ignore the finger, unlike the simulated pen | Could stop the project | Guided test with a real tablet, before any interface |
 | The plugin slows or freezes Krita, or breaks a drawing | Very bad: lost work | Event loop only, light polling, layer changes through undoable actions, long test on a large file |
 | Reading layers or presets is slow with big files or thousands of brushes | Medium | Measure; cache; pause while a stroke is in progress |
 | Installing in three steps with a restart puts people off | Medium | Steps that tick themselves, a picture of the setting |
@@ -355,7 +378,7 @@ between Edges happens at build time, from a folder in this repository.
 
 ## Open questions
 
-1. Does touch work on the Xeneon with a pen hovering, then drawing, in Windows Ink and in WinTab?
+1. Does touch work on the Xeneon with a real pen as it does with a simulated one, in Windows Ink and in WinTab?
 2. What do `resources("preset")` and the layer walk cost on a real installation?
 3. Does moving a slider during a stroke change that stroke, wait, or disturb it?
 4. Do the signals fire reliably in 5.3.5, including after switching documents?
@@ -380,9 +403,9 @@ Not in v1: animation, color wheel, touchpad zone, tags, undo history, layer opac
 
 Small, thrown away afterwards, and it answers the question that matters:
 
-1. **Finger and pen, no Krita plugin.** A page on the Xeneon that logs every touch, with timestamps, while someone draws
-   in Krita. Four cases: Windows Ink and WinTab, each with the pen hovering and drawing. Repeat with the Windows setting on
-   and off, and note the tablet and driver. **If touch is dropped in every case, stop here.**
+1. **Finger and pen, no Krita plugin.** Done with simulated input: it works. Left to do with a real tablet:
+   `krita-pen-touch-test/run.ps1`, once with Windows Ink on in the tablet's driver and once with it off, noting the tablet
+   and the driver. **If touch is dropped in every case, stop here.**
 2. **One slider and one key.** A 100-line plugin and a pipe: brush size and undo from the Xeneon. Measure the delay between
    finger and Krita (goal: under 50 ms) and try it in the middle of a stroke.
 3. **The costs.** Time `resources("preset")`, the layer walk and thumbnails on a 6000 × 4000 file with 50 layers.
