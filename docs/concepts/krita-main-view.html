@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Krita Edge: main view, 2560 × 720 (static mockup)</title>
+<!-- Static mockup for docs/concepts/krita.md. Made-up content only; colors, type and radii from docs/DESIGN.md. -->
+<style>
+  :root {
+    --bg: #0b0d12; --text: #e8ecf4; --accent: #7c5cff;
+    --surface: color-mix(in srgb, var(--text) 6%, var(--bg));
+    --surface-2: color-mix(in srgb, var(--text) 11%, var(--bg));
+    --muted: color-mix(in srgb, var(--text) 55%, var(--bg));
+    --line: color-mix(in srgb, var(--text) 10%, transparent);
+    --sel: color-mix(in srgb, var(--accent) 28%, transparent);
+    --sel-line: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 2560px; height: 720px; overflow: hidden; background: var(--bg); color: var(--text);
+    font: 500 19px/1.25 "Segoe UI Variable Display", "Segoe UI", Inter, system-ui, sans-serif; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; }
+  svg.i { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .shell { display: grid; grid-template-columns: 108px 1fr; height: 720px; }
+
+  .dock { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px 0; background: var(--surface); box-shadow: inset -1px 0 var(--line); }
+  .dock button { display: grid; place-items: center; width: 92px; height: 92px; border-radius: 18px; color: var(--muted); }
+  .dock button svg { width: 44px; height: 44px; }
+  .dock .on { color: var(--text); background: var(--sel); box-shadow: var(--sel-line); }
+  .dock hr { width: 40%; height: 1px; border: 0; background: var(--line); }
+  .foot { margin-top: auto; display: flex; align-items: center; gap: 8px; min-height: 64px; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .foot i { width: 10px; height: 10px; border-radius: 50%; background: #22c55e; }
+
+  .view { display: grid; grid-template-columns: 512px 1fr 460px 500px; grid-template-rows: 1fr 92px; gap: 16px; padding: 20px; min-height: 0; }
+  .card { background: var(--surface); border-radius: 16px; padding: 20px; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 16px; }
+  .head { display: flex; align-items: center; justify-content: space-between; min-height: 52px; color: var(--muted); font-size: 17px; }
+
+  /* Brush */
+  .brush { grid-row: 1 / 3; }
+  .now { display: flex; align-items: center; gap: 16px; }
+  .now .pic { width: 88px; height: 88px; }
+  .now b { display: block; font-weight: 600; font-size: 26px; }
+  .now small { color: var(--muted); font-size: 17px; }
+  .bar { position: relative; height: 92px; border-radius: 24px; overflow: hidden; background: var(--surface-2); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; color: #fff; font-weight: 600; }
+  .bar::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--v); background: var(--accent); }
+  .bar::after { content: ""; position: absolute; left: calc(var(--v) - 16px); top: 28px; width: 8px; height: 36px; border-radius: 4px; background: #fff; }
+  .bar span { position: relative; text-shadow: 0 1px 3px rgb(0 0 0 / .5); font-variant-numeric: tabular-nums; }
+  .keys { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .key { display: grid; place-content: center; justify-items: center; gap: 8px; height: 132px; border-radius: 12px; background: var(--surface-2); font-size: 17px; }
+  .key svg { width: 40px; height: 40px; }
+
+  /* Presets */
+  .seg { display: flex; padding: 4px; border-radius: 999px; background: var(--surface-2); color: var(--text); }
+  .seg button { height: 52px; padding: 0 24px; border-radius: 999px; }
+  .seg .on { background: var(--sel); box-shadow: var(--sel-line); }
+  .grid { flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(3, 1fr); gap: 8px; min-height: 0; }
+  .preset { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 12px; font-size: 15px; min-width: 0; min-height: 0; }
+  .preset.on { background: var(--sel); box-shadow: var(--sel-line); }
+  .pic { display: block; width: 104px; height: 104px; border-radius: 12px; background: #e9e7e1; overflow: hidden; flex: none; }
+
+  /* Color */
+  .fgbg { display: grid; grid-template-columns: 1fr 1fr 64px; gap: 12px; }
+  .fgbg > * { height: 88px; border-radius: 12px; }
+  .chip { display: flex; align-items: end; padding: 8px 12px; font-size: 15px; box-shadow: inset 0 0 0 1px var(--line); }
+  .swap { display: grid; place-items: center; background: var(--surface-2); }
+  .sw { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .sw button { height: 56px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); }
+  .sw .on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
+  .lab { color: var(--muted); font-size: 17px; display: flex; justify-content: space-between; }
+
+  /* Layers */
+  .rows { flex: 1; min-height: 0; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; height: 72px; padding: 0 4px 0 12px; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .row.in { padding-left: 36px; }
+  .row.on { background: var(--sel); box-shadow: var(--sel-line); border-radius: 12px; border-color: transparent; }
+  .row.on + .row { border-color: transparent; }
+  .row div { flex: 1; min-width: 0; }
+  .row small { display: block; color: var(--muted); font-size: 15px; }
+  .row.on small { color: color-mix(in srgb, var(--text) 75%, var(--bg)); }
+  .row button { display: grid; place-items: center; width: 56px; height: 56px; }
+  .row .off { color: var(--muted); }
+  .th { width: 56px; height: 48px; border-radius: 8px; flex: none; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 12px; height: 60px; border-radius: 12px; background: var(--surface-2); }
+  .btn svg { width: 26px; height: 26px; }
+
+  /* Bar */
+  .tools { grid-column: 2 / 5; flex-direction: row; align-items: center; gap: 8px; padding: 0 12px; }
+  .tool { display: grid; place-items: center; width: 80px; height: 72px; border-radius: 12px; color: var(--muted); font-size: 17px; }
+  .tool.on { color: var(--text); background: var(--sel); box-shadow: var(--sel-line); }
+  .tool.txt { color: var(--text); }
+  .sep { width: 1px; height: 44px; background: var(--line); margin: 0 8px; }
+  .doc { margin-left: auto; display: flex; align-items: center; gap: 16px; min-width: 0; text-align: right; padding-left: 12px; }
+  .doc small { display: block; color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; }
+  .doc .btn { width: 124px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="dock" aria-label="Dock">
+    <button aria-label="Home"><svg class="i" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5M5 9.5V20h14V9.5M10 20v-5h4v5"/></svg></button>
+    <button aria-label="Edges"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></button>
+    <button aria-label="Apps"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 9.5h17"/></svg></button>
+    <hr>
+    <button class="on" aria-label="Krita Edge"><svg class="i" viewBox="0 0 24 24"><path d="M20 4c-5 1.500-9 5-11 9l2.500 2.500C15.500 13.500 18.500 9 20 4Z"/><path d="M8.500 14c-2.500 0-3 2-3 3.500S4.500 20 3.500 20c4 1 8-.5 7.500-4"/></svg></button>
+    <div class="foot">14:32<i></i></div>
+  </nav>
+
+  <main class="view">
+    <section class="card brush" aria-label="Brush">
+      <div class="now"><span class="pic" data-s="3"></span><div><b>Soft shader</b><small>Current brush</small></div></div>
+      <div class="bar" style="--v:46%"><span>Size</span><span>42 px</span></div>
+      <div class="bar" style="--v:80%"><span>Opacity</span><span>80 %</span></div>
+      <div class="bar" style="--v:65%"><span>Flow</span><span>65 %</span></div>
+      <div class="keys">
+        <button class="key"><svg class="i" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5"/><path d="M4.500 12H15a5 5 0 0 1 0 10h-2" transform="translate(0 -2.500)"/></svg>Undo</button>
+        <button class="key"><svg class="i" viewBox="0 0 24 24"><g transform="matrix(-1 0 0 1 24 0)"><path d="M9 7 4 12l5 5"/><path d="M4.500 12H15a5 5 0 0 1 0 10h-2" transform="translate(0 -2.500)"/></g></svg>Redo</button>
+        <button class="key"><svg class="i" viewBox="0 0 24 24"><path d="m13.500 4.500 6 6L11 19H7l-3.500-3.500Z"/><path d="m8.500 9.500 6 6M11 19h9"/></svg>Eraser</button>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Presets">
+      <div class="head">Brushes<div class="seg"><button class="on">Favorites</button><button>All</button></div></div>
+      <div class="grid" id="presets"></div>
+    </section>
+
+    <section class="card" aria-label="Color">
+      <div class="fgbg">
+        <button class="chip" style="background:#c8643c;color:#fff">Front</button>
+        <button class="chip" style="background:#f0e2c8;color:#1b1b1b">Back</button>
+        <button class="swap" aria-label="Swap colors"><svg class="i" viewBox="0 0 24 24"><path d="M7 4v15M3.500 15.500 7 19l3.500-3.500M17 20V5M13.500 8.500 17 5l3.500 3.500"/></svg></button>
+      </div>
+      <div class="lab"><span>Harbor dusk</span><span>24 colors</span></div>
+      <div class="sw" id="palette"></div>
+      <div class="lab" style="margin-top:auto">Recent</div>
+      <div class="sw" id="recent"></div>
+    </section>
+
+    <section class="card" aria-label="Layers">
+      <div class="rows" id="layers"></div>
+      <div class="pair">
+        <button class="btn"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New layer</button>
+        <button class="btn"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 5.500A2 2 0 0 0 14 4H6a2 2 0 0 0-2 2v8a2 2 0 0 0 1.500 2"/></svg>Duplicate</button>
+      </div>
+    </section>
+
+    <section class="card tools" aria-label="Tools and canvas">
+      <button class="tool on" aria-label="Brush"><svg class="i" viewBox="0 0 24 24"><path d="M20 4c-5 1.500-9 5-11 9l2.500 2.500C15.500 13.500 18.500 9 20 4Z"/><path d="M8.500 14c-2.500 0-3 2-3 3.500S4.500 20 3.500 20c4 1 8-.5 7.500-4"/></svg></button>
+      <button class="tool" aria-label="Line"><svg class="i" viewBox="0 0 24 24"><path d="M6.500 17.500 17.500 6.500"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/></svg></button>
+      <button class="tool" aria-label="Fill"><svg class="i" viewBox="0 0 24 24"><path d="m10 4 8.500 8.500-6 6a2 2 0 0 1-3 0L4 13a2 2 0 0 1 0-3ZM4 12h14"/><path d="M20.500 16c1 1.500 1 3.500 0 3.500s-1-2 0-3.500Z"/></svg></button>
+      <button class="tool" aria-label="Gradient"><svg class="i" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="14" rx="3"/><path d="M8 5v14M12 8v2M12 14v2M16 11v2"/></svg></button>
+      <button class="tool" aria-label="Selection"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="3.500 3.500"/></svg></button>
+      <button class="tool" aria-label="Move"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9.500 5.500 12 3l2.500 2.500M9.500 18.500 12 21l2.500-2.500M5.500 9.500 3 12l2.500 2.500M18.500 9.500 21 12l-2.500 2.500"/></svg></button>
+      <button class="tool" aria-label="Transform"><svg class="i" viewBox="0 0 24 24"><path d="M7.500 5.500h9M7.500 18.500h9M5.500 7.500v9M18.500 7.500v9"/><rect x="3.500" y="3.500" width="4" height="4" rx="1"/><rect x="16.500" y="3.500" width="4" height="4" rx="1"/><rect x="3.500" y="16.500" width="4" height="4" rx="1"/><rect x="16.500" y="16.500" width="4" height="4" rx="1"/></svg></button>
+      <button class="tool" aria-label="Color sampler"><svg class="i" viewBox="0 0 24 24"><path d="m13 7 4 4M14.500 5.500 17 3.500a2.500 2.500 0 0 1 3.500 3.500l-2 2.500ZM14 8l-8.500 8.500L4 20l3.500-1.500L16 10"/></svg></button>
+      <span class="sep"></span>
+      <button class="tool txt" aria-label="Rotate left"><svg class="i" viewBox="0 0 24 24"><path d="M4 5v5h5"/><path d="M4.500 10a8 8 0 1 1-.5 4"/></svg></button>
+      <button class="tool txt" aria-label="Reset rotation">0°</button>
+      <button class="tool txt" aria-label="Rotate right"><svg class="i" viewBox="0 0 24 24"><g transform="matrix(-1 0 0 1 24 0)"><path d="M4 5v5h5"/><path d="M4.500 10a8 8 0 1 1-.5 4"/></g></svg></button>
+      <button class="tool txt" aria-label="Mirror view"><svg class="i" viewBox="0 0 24 24"><path d="M12 3.500v17" stroke-dasharray="3 3"/><path d="M8.500 7v10H3ZM15.500 7v10H21Z"/></svg></button>
+      <button class="tool txt" aria-label="Fit to screen">Fit</button>
+      <button class="tool txt" aria-label="Actual size">100 %</button>
+      <div class="doc"><div>Harbor study<small>3508 × 2480 · 64 % · Not saved</small></div><button class="btn">Save</button></div>
+    </section>
+  </main>
+</div>
+
+<script>
+  // Fake content only: strokes, swatches and layers are drawn here, nothing comes from Krita.
+  const wave = "M14 74C30 22 48 22 54 52s22 32 36-20";
+  const s = (w, o, c, x = "") => `<path d="${wave}" fill="none" stroke="${c}" stroke-width="${w}" stroke-opacity="${o}" stroke-linecap="round" ${x}/>`;
+  const blur = n => `<filter id="b${n}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${n}"/></filter>`;
+  const rough = (id, f, d) => `<filter id="${id}" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="${f}" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="${d}"/></filter>`;
+  const presets = [
+    ["Pencil", s(3, .8, "#2a2c33", 'filter="url(#r1)"')], ["Ink liner", s(5, 1, "#14161c")], ["Brush pen", s(12, 1, "#14161c", 'filter="url(#r2)"')],
+    ["Soft shader", s(20, .75, "#c8643c", 'filter="url(#b5)"')], ["Round paint", s(20, 1, "#c8643c")], ["Dry bristle", s(24, .9, "#8c3b2a", 'filter="url(#r3)"')],
+    ["Wash", s(30, .35, "#2f6f8f") + s(20, .3, "#2f6f8f")], ["Wet edge", s(26, .35, "#2f6f8f") + s(28, .001, "#2f6f8f") + s(20, .3, "#7fb2c4")], ["Gouache", s(22, .95, "#d9a441", 'filter="url(#r2)"')],
+    ["Charcoal", s(18, .75, "#2a2c33", 'filter="url(#r3)"')], ["Chalk", s(16, .8, "#5f7f5a", 'filter="url(#r3)"')], ["Marker", s(18, .5, "#4d7a4a", 'stroke-linecap="butt"')],
+    ["Airbrush", s(26, .5, "#7a4a78", 'filter="url(#b9)"')], ["Blender", s(20, .25, "#4a4d57", 'filter="url(#b5)"')], ["Stipple", s(9, 1, "#2f6f8f", 'stroke-dasharray=".1 13"')],
+    ["Grass", s(18, 1, "#4d7a4a", 'stroke-dasharray="2 5" style="stroke-linecap:butt"')], ["Clouds", s(30, .7, "#8fa9bd", 'filter="url(#b9)"')], ["Hatching", s(26, .85, "#14161c", 'stroke-dasharray="1.500 6" style="stroke-linecap:butt"')],
+  ];
+  const defs = `<svg width="0" height="0" style="position:absolute"><defs>${blur(5)}${blur(9)}${rough("r1", .5, 3)}${rough("r2", .08, 6)}${rough("r3", .4, 16)}</defs></svg>`;
+  document.body.insertAdjacentHTML("beforeend", defs);
+  const pic = i => `<svg viewBox="0 0 104 104" width="100%" height="100%" aria-hidden="true">${presets[i][1]}</svg>`;
+  document.querySelector("[data-s]").innerHTML = pic(3);
+  document.getElementById("presets").innerHTML = presets.map(([n], i) => `<button class="preset${i === 3 ? " on" : ""}"><span class="pic">${pic(i)}</span>${n}</button>`).join("");
+
+  const sw = (list, on) => list.map((c, i) => `<button aria-label="${c}" class="${i === on ? "on" : ""}" style="background:${c}"></button>`).join("");
+  document.getElementById("palette").innerHTML = sw(["#1c2333", "#2b3a55", "#3f5878", "#5f7f9c", "#8fa9bd", "#c4d3da", "#3a1f2b", "#5e2b35", "#8c3b2a", "#c8643c", "#e08e55", "#f0bd84", "#2c3a2f", "#45603f", "#6f8a55", "#a3b277", "#d9a441", "#f0d27a", "#2a2430", "#4b3a55", "#7a4a78", "#a9739b", "#d3a9bd", "#f0e2c8"], 9);
+  document.getElementById("recent").innerHTML = sw(["#c8643c", "#e08e55", "#2b3a55", "#5f7f9c", "#d9a441", "#f0e2c8"], -1);
+
+  const eye = '<svg class="i" viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const shut = '<svg class="i" viewBox="0 0 24 24"><path d="M3 9.500c2 3 5 4.500 9 4.500s7-1.500 9-4.500M12 14v3.500M6.500 13 5 16M17.500 13l1.500 3"/></svg>';
+  const layers = [
+    ["Highlights", "Screen · 70 %", "linear-gradient(135deg,#2a2c33 55%,#f0d27a)", 1], ["Boats", "Group", "", 1],
+    ["Sails", "Normal · 100 %", "linear-gradient(120deg,#c8643c 45%,#e9e7e1 46%)", 1, "in on"], ["Hulls", "Multiply · 85 %", "linear-gradient(0deg,#5e2b35 45%,#e9e7e1 46%)", 1, "in"],
+    ["Water", "Normal · 100 %", "linear-gradient(0deg,#2b3a55,#8fa9bd)", 1], ["Sketch", "Normal · 40 %", "repeating-linear-gradient(60deg,#e9e7e1 0 7px,#9a9a98 7px 8px)", 0],
+  ];
+  const folder = '<span class="th" style="display:grid;place-items:center;color:var(--muted)"><svg class="i" viewBox="0 0 24 24"><path d="M3.500 7a2 2 0 0 1 2-2H10l2 2.500h6.500a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/></svg></span>';
+  document.getElementById("layers").innerHTML = layers.map(([n, d, bg, v, c = ""]) => `<div class="row ${c}">${bg ? `<span class="th" style="background:${bg}"></span>` : folder}<div>${n}<small>${d}</small></div><button class="${v ? "" : "off"}" aria-label="${v ? "Hide" : "Show"} ${n}">${v ? eye : shut}</button></div>`).join("");
+</script>
+</body>
+</html>
