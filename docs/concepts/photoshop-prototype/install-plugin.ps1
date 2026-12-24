@@ -11,8 +11,8 @@ try {
   $manifest = Get-Content (Join-Path $source 'manifest.json') -Raw | ConvertFrom-Json
   $folder = Join-Path $Target "$($manifest.id)_$($manifest.version)" # Photoshop expects <id>_<version>
 
-  $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators')
-  if (-not $admin -and $Target -like "$env:ProgramFiles*") {
+  $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+  if (-not $admin -and -not $Elevated -and $Target -like "$env:ProgramFiles*") {
     $again = '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-Elevated'
     if ($Remove) { $again += '-Remove' }
     Start-Process powershell.exe -Verb RunAs -Wait -ArgumentList $again
